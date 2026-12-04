@@ -12896,5 +12896,8 @@
   "f1e5c1be1ac92361": "Godkänn",
   "fcb5f3c4d4753326": "Den här anslutningen kan inte godkänna kommandon. Använd en klient som får använda terminalen.",
   "7bfb10f8074916d4": "Stoppa och skicka detta i stället",
-  "d9e8abce611bb7c5": "Stoppa den pågående turen och skicka detta i stället"
+  "d9e8abce611bb7c5": "Stoppa den pågående turen och skicka detta i stället",
+  "badda85ccceb3c62": "Stoppa den pågående turen och skicka detta i stället ({shortcut})",
+  "ae73f42fd6eb9e34": "Stoppa den pågående turen och skicka detta i stället",
+  "be7b039c0820d29b": "Inmatningsfält: stoppa pågående tur och skicka"
 }

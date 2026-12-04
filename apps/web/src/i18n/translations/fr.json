@@ -12889,5 +12889,8 @@
   "f1e5c1be1ac92361": "Approuver",
   "fcb5f3c4d4753326": "Cette connexion ne peut pas approuver de commandes. Utilisez un client qui peut utiliser le terminal.",
   "7bfb10f8074916d4": "Arrêter et envoyer ceci à la place",
-  "d9e8abce611bb7c5": "Arrêter le tour en cours et envoyer ceci à la place"
+  "d9e8abce611bb7c5": "Arrêter le tour en cours et envoyer ceci à la place",
+  "badda85ccceb3c62": "Arrêter le tour en cours et envoyer ceci à la place ({shortcut})",
+  "ae73f42fd6eb9e34": "Arrêter le tour en cours et envoyer ceci à la place",
+  "be7b039c0820d29b": "Zone de saisie : arrêter le tour en cours et envoyer"
 }

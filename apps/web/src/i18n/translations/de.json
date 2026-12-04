@@ -12889,5 +12889,8 @@
   "f1e5c1be1ac92361": "Genehmigen",
   "fcb5f3c4d4753326": "Über diese Verbindung lassen sich keine Befehle genehmigen. Verwende einen Client, der das Terminal verwenden darf.",
   "7bfb10f8074916d4": "Stoppen und stattdessen das senden",
-  "d9e8abce611bb7c5": "Aktuellen Zug stoppen und stattdessen das senden"
+  "d9e8abce611bb7c5": "Aktuellen Zug stoppen und stattdessen das senden",
+  "badda85ccceb3c62": "Aktuellen Zug stoppen und stattdessen das senden ({shortcut})",
+  "ae73f42fd6eb9e34": "Aktuellen Zug stoppen und stattdessen das senden",
+  "be7b039c0820d29b": "Eingabefeld: Aktuellen Zug stoppen und senden"
 }

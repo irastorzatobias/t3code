@@ -14,6 +14,7 @@ import {
   PlayIcon,
   CornerUpRightIcon,
   ListPlusIcon,
+  SkipForwardIcon,
 } from "lucide-react";
 import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import type { MessageResolver } from "~/i18n/messages";
@@ -49,6 +50,7 @@ interface ComposerPrimaryActionsProps {
   followUpBehavior?: "queue" | "steer";
   canSteer?: boolean;
   alternateShortcutLabel?: string | null;
+  replaceShortcutLabel?: string | null;
   /** Dictation is running; Send finishes it and submits once the transcript lands. */
   voiceInputActive?: boolean;
   isSendBusy: boolean;
@@ -62,6 +64,8 @@ interface ComposerPrimaryActionsProps {
   preserveComposerFocusOnPointerDown?: boolean;
   isEditingQueuedMessage?: boolean;
   onSubmitMessage?: MouseEventHandler<HTMLButtonElement>;
+  /** Stops the running turn and starts a new one with the draft. */
+  onReplaceMessage?: () => void;
   onResume?: () => void;
   onPreviousPendingQuestion: () => void;
   onInterrupt: () => void;
@@ -244,6 +248,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   followUpBehavior = "steer",
   canSteer = true,
   alternateShortcutLabel = null,
+  replaceShortcutLabel = null,
   voiceInputActive = false,
   isSendBusy,
   isSendHeld = false,
@@ -255,6 +260,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   preserveComposerFocusOnPointerDown = false,
   isEditingQueuedMessage = false,
   onSubmitMessage,
+  onReplaceMessage,
   onResume,
   onPreviousPendingQuestion,
   onInterrupt,
@@ -493,11 +499,50 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     </button>
   );
 
-  const submit = (
-    <Tooltip key="submit">
-      <TooltipTrigger render={<span className="inline-flex" />}>{sendButton}</TooltipTrigger>
-      <TooltipPopup>{submitTooltip}</TooltipPopup>
+  const canReplace =
+    onReplaceMessage !== undefined &&
+    isRunning &&
+    canInterrupt &&
+    canSteer &&
+    hasSendableContent &&
+    !showResume &&
+    !isEditingQueuedMessage &&
+    !compactsBeforeSend;
+  const replaceButton = canReplace ? (
+    <Tooltip key="replace">
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            {...pointerFocusProps}
+            onClick={onReplaceMessage}
+            disabled={isBusyOrHeld || isSendDisabled || isEnvironmentUnavailable}
+            aria-label={gt("Stop and send this instead")}
+          />
+        }
+      >
+        <SkipForwardIcon className="size-3.5" aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipPopup>
+        {replaceShortcutLabel
+          ? gt("Stop the current turn and send this instead ({shortcut})", {
+              shortcut: replaceShortcutLabel,
+            })
+          : gt("Stop the current turn and send this instead")}
+      </TooltipPopup>
     </Tooltip>
+  ) : null;
+
+  const submit = (
+    <>
+      {replaceButton}
+      <Tooltip key="submit">
+        <TooltipTrigger render={<span className="inline-flex" />}>{sendButton}</TooltipTrigger>
+        <TooltipPopup>{submitTooltip}</TooltipPopup>
+      </Tooltip>
+    </>
   );
   if (compactTokens === null || hideCompactToggle) {
     return withStopButton(

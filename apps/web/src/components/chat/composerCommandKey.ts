@@ -284,6 +284,10 @@ export function composerCommandKeyHandler(input: {
     if ((key === "ArrowUp" || key === "ArrowDown") && submissionIntent === null) {
       return navigatePromptHistory(key === "ArrowUp" ? "backward" : "forward", event);
     }
+    if (submissionIntent === "replace") {
+      submitComposer(undefined, "restart", "foreground");
+      return true;
+    }
     if (submissionIntent) {
       submitComposer(
         undefined,

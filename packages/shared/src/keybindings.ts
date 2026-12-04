@@ -98,6 +98,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   // Pressed twice on an empty composer; a lone Esc keeps its usual meaning.
   { key: "esc", command: "thread.rewind", when: "composerFocus" },
   { key: "mod+enter", command: "composer.sendAlternate", when: "composerFocus && turnRunning" },
+  { key: "alt+enter", command: "composer.sendReplace", when: "composerFocus && turnRunning" },
   {
     key: "mod+enter",
     command: "composer.sendBackground",

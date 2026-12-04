@@ -12889,5 +12889,8 @@
   "f1e5c1be1ac92361": "Aprovar",
   "fcb5f3c4d4753326": "Esta conexão não pode aprovar comandos. Use um cliente que possa usar o terminal.",
   "7bfb10f8074916d4": "Parar e enviar isto no lugar",
-  "d9e8abce611bb7c5": "Parar o turno atual e enviar isto no lugar"
+  "d9e8abce611bb7c5": "Parar o turno atual e enviar isto no lugar",
+  "badda85ccceb3c62": "Parar o turno atual e enviar isto no lugar ({shortcut})",
+  "ae73f42fd6eb9e34": "Parar o turno atual e enviar isto no lugar",
+  "be7b039c0820d29b": "Editor: parar o turno atual e enviar"
 }

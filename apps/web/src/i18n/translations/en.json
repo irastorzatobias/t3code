@@ -12898,5 +12898,8 @@
   "f1e5c1be1ac92361": "Approve",
   "fcb5f3c4d4753326": "This connection cannot approve commands. Use a client that can use the terminal.",
   "7bfb10f8074916d4": "Stop and send this instead",
-  "d9e8abce611bb7c5": "Stop the current turn and send this instead"
+  "d9e8abce611bb7c5": "Stop the current turn and send this instead",
+  "badda85ccceb3c62": "Stop the current turn and send this instead ({shortcut})",
+  "ae73f42fd6eb9e34": "Stop the current turn and send this instead",
+  "be7b039c0820d29b": "Composer: Stop Current Turn and Send"
 }
