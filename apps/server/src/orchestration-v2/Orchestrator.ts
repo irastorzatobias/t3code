@@ -692,6 +692,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "run.interrupt":
     case "run.output.submit":
     case "queued-message.promote-to-steer":
+    case "queued-run.replace-active":
     case "queued-run.start":
     case "queue.resume":
     case "queued-run.reorder":
@@ -12358,6 +12359,74 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
   });
 
+  // Unlike promoting to steer, the queued message runs as its own turn once the target stops.
+  const dispatchQueuedRunReplaceActive = Effect.fn("Orchestrator.dispatchQueuedRunReplaceActive")(
+    function* (
+      command: Extract<OrchestrationV2Command, { readonly type: "queued-run.replace-active" }>,
+      events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+      effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
+    ) {
+      const projection = yield* loadProjectionForCommand(command, ["runs", "messages"], {
+        messageRoles: ["user"],
+      });
+      if (projection.thread.archivedAt !== null || projection.thread.deletedAt !== null) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: `Thread ${command.threadId} is not active.`,
+        });
+      }
+      const queuedRun = projection.runs.find((candidate) => candidate.id === command.queuedRunId);
+      if (queuedRun === undefined || queuedRun.status !== "queued") {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: `Queued run ${command.queuedRunId} is not queued.`,
+        });
+      }
+      if (isAutomaticCompletionRun(projection, queuedRun)) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "Automatic completion deliveries cannot replace the current turn.",
+        });
+      }
+      const target = projection.runs.find((run) => run.id === command.targetRunId);
+      if (target === undefined || !isLiveRun(target)) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: `Run ${command.targetRunId} is not running.`,
+        });
+      }
+      const now = yield* DateTime.now;
+      yield* emit(
+        events,
+        command,
+      )({
+        type: "run.updated",
+        threadId: command.threadId,
+        runId: queuedRun.id,
+        ...(queuedRun.rootNodeId === null ? {} : { nodeId: queuedRun.rootNodeId }),
+        providerInstanceId: queuedRun.providerInstanceId,
+        occurredAt: now,
+        payload: { ...queuedRun, queuePosition: 1 },
+      });
+      // A turn already asked to stop only needs the message moved first.
+      const stops = !(yield* stopReachedRun(command, command.threadId, target.id));
+      return yield* stopRunForQueuedCommand({
+        command,
+        events,
+        effects,
+        projection,
+        queuedRunId: queuedRun.id,
+        targetRunId: stops ? target.id : undefined,
+        reason: "Stopped to send a queued message instead",
+        now,
+      });
+    },
+  );
+
   const dispatchQueuedRunReorder = Effect.fn("Orchestrator.dispatchQueuedRunReorder")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "queued-run.reorder" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -14583,7 +14652,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     function* (input: {
       readonly command: Extract<
         OrchestrationV2Command,
-        { readonly type: "message.dispatch" | "queued-message.promote-to-steer" }
+        {
+          readonly type:
+            | "message.dispatch"
+            | "queued-message.promote-to-steer"
+            | "queued-run.replace-active";
+        }
       >;
       readonly events: Ref.Ref<Array<OrchestrationV2DomainEvent>>;
       readonly effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>;
@@ -16308,6 +16382,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           events,
           effects,
         );
+        break;
+      case "queued-run.replace-active":
+        cancelUnsettledEffects = yield* dispatchQueuedRunReplaceActive(command, events, effects);
         break;
       case "queued-run.start":
       case "queue.resume": {

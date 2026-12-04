@@ -12887,5 +12887,7 @@
   "f6a91589456cca50": "Aprovado",
   "c92657bb7f2293ff": "Precisa de aprovação",
   "f1e5c1be1ac92361": "Aprovar",
-  "fcb5f3c4d4753326": "Esta conexão não pode aprovar comandos. Use um cliente que possa usar o terminal."
+  "fcb5f3c4d4753326": "Esta conexão não pode aprovar comandos. Use um cliente que possa usar o terminal.",
+  "7bfb10f8074916d4": "Parar e enviar isto no lugar",
+  "d9e8abce611bb7c5": "Parar o turno atual e enviar isto no lugar"
 }

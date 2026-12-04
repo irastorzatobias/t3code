@@ -3696,6 +3696,14 @@ export const OrchestrationV2Command = Schema.Union([
     queuedRunId: RunId,
     targetRunId: RunId,
   }),
+  // Stops the target run and starts the queued one next, as its own turn.
+  Schema.Struct({
+    type: Schema.Literal("queued-run.replace-active"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    queuedRunId: RunId,
+    targetRunId: RunId,
+  }),
   Schema.Struct({
     type: Schema.Literal("queue.resume"),
     commandId: CommandId,

@@ -42,6 +42,11 @@ export interface ThreadQueueWorkflowState {
   /** The active run is a compaction, so promoting a queued message stops it instead of steering. */
   readonly promoteSkipsCompaction: boolean;
   readonly canSendNow: boolean;
+  /**
+   * A queued message can stop the live turn and run next as its own turn. Off while the turn
+   * is a compaction, since sending then already stops it.
+   */
+  readonly canReplaceActive: boolean;
 }
 
 export function resolveActiveThreadRun(projection: Pick<Projection, "runs">): Run | null {
@@ -219,6 +224,13 @@ export function deriveThreadQueueWorkflowState(
         (capabilities === undefined || canSteer)) ||
       (hasSteerableProviderTurn && canSteer),
     promoteSkipsCompaction,
+    canReplaceActive:
+      (activeRun?.status === "preparing" ||
+        activeRun?.status === "starting" ||
+        activeRun?.status === "running") &&
+      !promoteSkipsCompaction &&
+      projection.thread.archivedAt == null &&
+      projection.thread.deletedAt == null,
   };
 }
 

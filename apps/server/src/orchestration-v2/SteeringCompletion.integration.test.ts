@@ -1201,6 +1201,64 @@ it.effect("force sends multiple queued messages and can force send a requeued me
   }),
 );
 
+it.effect("stops the running turn and starts the chosen queued message next", () =>
+  Effect.gen(function* () {
+    const { started, steered, interrupted, layer, startFirstTurn } =
+      yield* nextTurnSelectionHarness("replace-active-with-queued");
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const threadId = yield* startFirstTurn;
+      for (const text of ["one", "two"]) {
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make(`queue-${text}`),
+          threadId,
+          messageId: MessageId.make(`message:${text}`),
+          text,
+          attachments: [],
+          dispatchMode: { type: "queue_after_active" },
+          createdBy: "user",
+          creationSource: "web",
+        });
+      }
+      const queued = (yield* orchestrator.getThreadProjection(threadId)).runs.find(
+        (run) => run.status === "queued" && run.userMessageId === MessageId.make("message:two"),
+      )!;
+      const nextTurn = yield* orchestrator.streamDomainEvents.pipe(
+        Stream.filter(
+          (event) => event.type === "provider-turn.updated" && event.payload.status === "running",
+        ),
+        Stream.take(1),
+        Stream.runDrain,
+        Effect.forkScoped,
+      );
+      yield* orchestrator.dispatch({
+        type: "queued-run.replace-active",
+        commandId: CommandId.make("replace-active"),
+        threadId,
+        queuedRunId: queued.id,
+        targetRunId: started[0]!.runId,
+      });
+      yield* worker.drain();
+      yield* Fiber.join(nextTurn);
+      yield* worker.drain();
+
+      assert.lengthOf(interrupted, 1);
+      assert.deepEqual(steered, []);
+      assert.deepEqual(
+        started.map((turn) => turn.message.text),
+        ["first", "two"],
+      );
+      const final = yield* orchestrator.getThreadProjection(threadId);
+      assert.deepEqual(
+        final.runs.filter((run) => run.status === "queued").map((run) => run.userMessageId),
+        [MessageId.make("message:one")],
+      );
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
 it.effect("keeps a message queued when send now races with a running turn", () =>
   Effect.gen(function* () {
     const { started, layer, startFirstTurn } = yield* nextTurnSelectionHarness("send-queued-race");

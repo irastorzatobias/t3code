@@ -28,6 +28,7 @@ import {
   Clock3Icon,
   MessagesSquareIcon,
   PencilIcon,
+  SkipForwardIcon,
   XIcon,
 } from "lucide-react";
 import * as DateTime from "effect/DateTime";
@@ -107,6 +108,7 @@ export function QueuedRunsControl({
     scopeThreadRef(props.environmentId, props.threadId),
   )?.projection;
   const promote = useAtomCommand(threadEnvironment.promoteQueuedRun);
+  const replaceActive = useAtomCommand(threadEnvironment.replaceActiveWithQueuedRun);
   const resume = useAtomCommand(threadEnvironment.resumeThreadQueue);
   const cancel = useAtomCommand(threadEnvironment.cancelQueuedRun);
   const [showAll, setShowAll] = useState(false);
@@ -174,24 +176,15 @@ export function QueuedRunsControl({
     })),
   ];
 
-  const sendQueuedMessage = async (queuedRunId: RunId) => {
-    const freshContext = queued.some(
-      ({ run }) => run.id === queuedRunId && run.freshContext === true,
-    );
-    if (!canSendRun(freshContext) || steerInFlightRef.current) return;
+  // One queued-message command at a time; a failure surfaces as a toast.
+  const runQueuedCommand = async (
+    queuedRunId: RunId,
+    send: () => Promise<Awaited<ReturnType<typeof promote>> | null>,
+  ) => {
+    if (steerInFlightRef.current) return;
     steerInFlightRef.current = true;
     setBusyRunId(queuedRunId);
-    const result = workflow?.canSendNow
-      ? await resume({
-          environmentId: props.environmentId,
-          input: { threadId: props.threadId, runId: queuedRunId },
-        })
-      : activeRun !== null
-        ? await promote({
-            environmentId: props.environmentId,
-            input: { threadId: props.threadId, queuedRunId, targetRunId: activeRun.id },
-          })
-        : null;
+    const result = await send();
     steerInFlightRef.current = false;
     setBusyRunId(null);
     if (result?._tag === "Failure" && !isAtomCommandInterrupted(result)) {
@@ -205,6 +198,37 @@ export function QueuedRunsControl({
             : m(msg("An error occurred.")),
       });
     }
+  };
+
+  const sendQueuedMessage = async (queuedRunId: RunId) => {
+    const freshContext = queued.some(
+      ({ run }) => run.id === queuedRunId && run.freshContext === true,
+    );
+    if (!canSendRun(freshContext)) return;
+    await runQueuedCommand(queuedRunId, async () =>
+      workflow?.canSendNow
+        ? resume({
+            environmentId: props.environmentId,
+            input: { threadId: props.threadId, runId: queuedRunId },
+          })
+        : activeRun !== null
+          ? promote({
+              environmentId: props.environmentId,
+              input: { threadId: props.threadId, queuedRunId, targetRunId: activeRun.id },
+            })
+          : null,
+    );
+  };
+
+  const replaceActiveWithQueuedMessage = async (queuedRunId: RunId) => {
+    if (workflow?.canReplaceActive !== true || activeRun === null) return;
+    const targetRunId = activeRun.id;
+    await runQueuedCommand(queuedRunId, () =>
+      replaceActive({
+        environmentId: props.environmentId,
+        input: { threadId: props.threadId, queuedRunId, targetRunId },
+      }),
+    );
   };
 
   useImperativeHandle(ref, () => ({
@@ -371,6 +395,30 @@ export function QueuedRunsControl({
                   </>
                 ) : (
                   <>
+                    {workflow?.canReplaceActive && item.runId !== null ? (
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              size="icon-xs"
+                              variant="ghost-muted"
+                              aria-label={gt("Stop and send this instead")}
+                              disabled={busyRunId !== null}
+                              onClick={() => {
+                                if (item.runId !== null) {
+                                  void replaceActiveWithQueuedMessage(item.runId);
+                                }
+                              }}
+                            />
+                          }
+                        >
+                          <SkipForwardIcon />
+                        </TooltipTrigger>
+                        <TooltipPopup>
+                          <T>Stop the current turn and send this instead</T>
+                        </TooltipPopup>
+                      </Tooltip>
+                    ) : null}
                     <Tooltip>
                       {/* The span keeps the tooltip, and its reason, on a disabled button. */}
                       <TooltipTrigger render={<span className="flex shrink-0" />}>

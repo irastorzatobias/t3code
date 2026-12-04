@@ -12894,5 +12894,7 @@
   "f6a91589456cca50": "Godkänt",
   "c92657bb7f2293ff": "Behöver godkännande",
   "f1e5c1be1ac92361": "Godkänn",
-  "fcb5f3c4d4753326": "Den här anslutningen kan inte godkänna kommandon. Använd en klient som får använda terminalen."
+  "fcb5f3c4d4753326": "Den här anslutningen kan inte godkänna kommandon. Använd en klient som får använda terminalen.",
+  "7bfb10f8074916d4": "Stoppa och skicka detta i stället",
+  "d9e8abce611bb7c5": "Stoppa den pågående turen och skicka detta i stället"
 }

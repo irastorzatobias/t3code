@@ -1191,6 +1191,21 @@ export const promoteQueuedRun = Effect.fn("EnvironmentCommands.promoteQueuedRun"
   );
 });
 
+/** Stops the target run and sends the queued message next, as its own turn. */
+export const replaceActiveWithQueuedRun = Effect.fn(
+  "EnvironmentCommands.replaceActiveWithQueuedRun",
+)(function* (input: PromoteQueuedRunInput) {
+  return yield* resendAfterSocketLoss(
+    dispatch({
+      type: "queued-run.replace-active",
+      commandId: yield* allocateCommandId(input),
+      threadId: input.threadId,
+      queuedRunId: input.queuedRunId,
+      targetRunId: input.targetRunId,
+    }),
+  );
+});
+
 export const cancelQueuedRun = Effect.fn("EnvironmentCommands.cancelQueuedRun")(function* (
   input: CancelQueuedRunInput,
 ) {

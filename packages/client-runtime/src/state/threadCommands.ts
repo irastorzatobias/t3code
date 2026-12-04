@@ -39,6 +39,7 @@ import {
   markThreadUnread,
   mergeThreadBack,
   promoteQueuedRun,
+  replaceActiveWithQueuedRun,
   resumeThreadQueue,
   retryWorkspacePreparation,
   linkThreadPullRequest,
@@ -476,6 +477,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     promoteQueuedRun: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:promote-queued-run",
       execute: promoteQueuedRun,
+      scheduler,
+      concurrency,
+    }),
+    replaceActiveWithQueuedRun: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:replace-active-with-queued-run",
+      execute: replaceActiveWithQueuedRun,
       scheduler,
       concurrency,
     }),

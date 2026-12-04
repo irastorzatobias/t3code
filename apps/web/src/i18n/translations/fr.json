@@ -12887,5 +12887,7 @@
   "f6a91589456cca50": "Approuvée",
   "c92657bb7f2293ff": "Approbation requise",
   "f1e5c1be1ac92361": "Approuver",
-  "fcb5f3c4d4753326": "Cette connexion ne peut pas approuver de commandes. Utilisez un client qui peut utiliser le terminal."
+  "fcb5f3c4d4753326": "Cette connexion ne peut pas approuver de commandes. Utilisez un client qui peut utiliser le terminal.",
+  "7bfb10f8074916d4": "Arrêter et envoyer ceci à la place",
+  "d9e8abce611bb7c5": "Arrêter le tour en cours et envoyer ceci à la place"
 }
