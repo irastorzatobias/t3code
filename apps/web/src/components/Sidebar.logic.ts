@@ -592,10 +592,10 @@ export async function deleteSelectedThreadEntries<
 
 /**
  * A pinned thread with no project is a standing agent (an auditor, a listener): part of
- * the daily routine, so it stays listed under any project scope and shows as one line.
+ * the daily routine, so it stays listed under any project scope.
  * `agentProjectKeys` holds the "No project" keys, `${environmentId}:${projectId}`.
  */
-export function isSidebarAgentThread(
+function isSidebarAgentThread(
   thread: {
     readonly pinnedAt?: string | null;
     readonly environmentId: string;

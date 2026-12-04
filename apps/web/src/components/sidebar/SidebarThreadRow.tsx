@@ -603,8 +603,11 @@ type SidebarThreadRowProps = {
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's environment and PR line under it.
-  /** `agent`: a standing agent thread, one line with its title and model only. */
-  variant: "card" | "slim" | "folder" | "folder-multiline" | "agent";
+  /**
+   * `pinned`: a thread pinned to the top, one line led by its title. Its project, if any,
+   * is a favicon mark; status, PR and diff sit on the same line.
+   */
+  variant: "card" | "slim" | "folder" | "folder-multiline" | "pinned";
   navigationParent?: string | undefined;
   variantAction: SidebarSweepAction;
   settlementSupported: boolean;
@@ -1273,6 +1276,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   ) : null;
 
   const diff = latestRunDiff(thread);
+  const diffBadge = diff ? (
+    <span className="shrink-0 font-mono text-xs">
+      <span className="text-diff-addition-foreground">+{formatDiffCount(diff.insertions)}</span>{" "}
+      <span className="text-diff-deletion-foreground">−{formatDiffCount(diff.deletions)}</span>
+    </span>
+  ) : null;
   // Only the trailing icons would remain, so the row moves them to the title line instead.
   const metaLineEmpty =
     props.environmentLabel === null &&
@@ -1297,12 +1306,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       {terminalStatusIcon}
       {prBadge}
       {issueBadge}
-      {diff ? (
-        <span className="shrink-0 font-mono">
-          <span className="text-diff-addition-foreground">+{formatDiffCount(diff.insertions)}</span>{" "}
-          <span className="text-diff-deletion-foreground">−{formatDiffCount(diff.deletions)}</span>
-        </span>
-      ) : null}
+      {diffBadge}
       <span
         aria-hidden
         className="pointer-events-none ml-auto inline-flex shrink-0 items-center gap-1"
@@ -1326,7 +1330,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   if (variant !== "card") {
     const multiline = variant === "folder-multiline";
     const inFolder = variant === "folder" || multiline;
-    const agent = variant === "agent";
+    const pinned = variant === "pinned";
+    // A pinned "No project" thread has no project to mark, so its title leads the row.
+    const showProjectMark = !inFolder && !(pinned && props.project?.isScratch);
     return (
       <li
         data-thread-item={threadKey}
@@ -1350,7 +1356,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 aria-label={accessibility.label}
                 aria-current={accessibility.current}
                 data-testid={
-                  agent ? "sidebar-row-agent" : inFolder ? "sidebar-row-folder" : "sidebar-row-slim"
+                  pinned
+                    ? "sidebar-row-pinned"
+                    : inFolder
+                      ? "sidebar-row-folder"
+                      : "sidebar-row-slim"
                 }
                 aria-busy={isRegeneratingTitle || undefined}
                 className={cn(
@@ -1370,7 +1380,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           >
             {/* `contents` keeps one-line rows a single flex row. */}
             <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-              {inFolder || agent ? null : (
+              {showProjectMark ? (
                 <span
                   className={cn(
                     "flex shrink-0 items-center transition-opacity",
@@ -1382,11 +1392,17 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                     <ProjectFavicon project={props.project} className="size-4" />
                   ) : null}
                 </span>
-              )}
+              ) : null}
               {draftIndicator}
               {title}
               {multiline ? titleLineIcons : null}
-              {agent ? (
+              {/* The pinned section already says it is pinned. */}
+              {pinned ? null : pinIndicator}
+              {multiline ? null : terminalStatusIcon}
+              {pinned ? prBadge : null}
+              {multiline ? null : issueBadge}
+              {pinned ? diffBadge : null}
+              {pinned ? (
                 <span aria-hidden className="inline-flex shrink-0 items-center">
                   <SidebarProviderStack
                     thread={thread}
@@ -1394,9 +1410,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   />
                 </span>
               ) : null}
-              {agent ? null : pinIndicator}
-              {multiline || agent ? null : terminalStatusIcon}
-              {multiline || agent ? null : issueBadge}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">
                   <T>Regenerating title</T>
@@ -1404,7 +1417,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ) : null}
               {sortable?.isDragging ? (
                 dragDestination
-              ) : agent ? null : (
+              ) : (
                 <span
                   className={cn(
                     "relative ml-auto flex h-6 min-w-8 shrink-0 items-center justify-end",
@@ -1449,8 +1462,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                           <T>Dismiss Woke notification</T>
                         </TooltipPopup>
                       </Tooltip>
-                    ) : inFolder && topStatus ? (
-                      // Folder rows have no status line, so the status takes the time slot.
+                    ) : (inFolder || pinned) && topStatus ? (
+                      // Folder and pinned rows have no status line, so the status takes the time slot.
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 text-xs font-medium",
